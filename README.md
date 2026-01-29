@@ -1,91 +1,124 @@
-# TimoCheck - Timo Transaction Monitor
+# TimoCheck - Theo dõi giao dịch Timo
 
-Monitor Timo "Hũ" (piggy bank) transactions and get Telegram notifications when new transactions occur.
+Theo dõi giao dịch Timo "Hũ" (piggy bank) và gửi thông báo đến nhóm chat hoặc tài khoản Telegram khi có giao dịch mới.
 
-## Features
+> Công cụ này hoàn toàn vibe code cùng MiniMax-M2.1.  
+>
+> Mình không đảm bảo nó hoạt động một cách hiệu quả với tất cả mọi người nhưng đến hiện tại nó hoạt động tốt và phục vụ được nhu cầu của mình :)
 
-- Automatic transaction monitoring via cron jobs
-- **Monitors last 3 days**: "Hôm nay", "Hôm qua", "Ngày hôm trước"
-- Telegram notifications for new transactions
-- Deduplication using Cloudflare KV storage
-- Manual trigger and state management APIs
-- Development mode with local testing
+## Tính năng
 
-## Setup
+- Tự động giám sát bằng cron jobs
+- **Theo dõi 3 ngày gần nhất**: "Hôm nay", "Hôm qua", "Ngày hôm trước"
+- Thông báo Telegram cho giao dịch mới
+- Khử trùng lặp bằng Cloudflare KV storage
+- API để trigger thủ công và quản lý trạng thái
+- Chế độ development với local testing
 
-### Prerequisites
+## Yêu cầu
 
 - Node.js 18+
-- Cloudflare account with Workers & KV
-- Telegram bot (optional, for notifications)
+- Tài khoản Cloudflare (miễn phí) với Workers & KV
+- Telegram bot (tùy chọn, để nhận thông báo)
 
-### Installation
+## Hướng dẫn cài đặt
+
+### 1. Clone và cài đặt dependencies
 
 ```bash
+git clone <your-repo-url>
+cd timocheck
 npm install
 ```
 
-### Environment Configuration
+### 2. Lấy thông tin xác thực
 
-#### Development (.dev.vars)
+#### 2.1. Tạo Telegram Bot (tùy chọn)
 
-Create `.dev.vars` file:
+Nếu muốn nhận thông báo qua Telegram:
 
-```bash
-# Timo account hash verify code
-HASH_VERIFY_CODE="your-hash-verify-code"
+1. Mở Telegram, tìm [@BotFather](https://t.me/botfather)
+2. Gửi lệnh `/newbot` và làm theo hướng dẫn
+3. Copy **Bot Token** (dạng: `123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11`)
+4. Tìm [@userinfobot](https://t.me/userinfobot), gửi bất kỳ tin nhắn nào
+5. Copy **Chat ID** của bạn (số dạng: `782967716`)
 
-# Telegram bot token
-TELEGRAM_BOT_TOKEN="your-bot-token"
+#### 2.2. Lấy HASH_VERIFY_CODE từ Timo
 
-# Telegram chat ID
-TELEGRAM_CHAT_ID="your-chat-id"
+Đây là mã xác thực để truy cập API Timo "Hũ" của bạn:
+
+1. Mở Timo app hoặc truy cập [share.timo.vn](https://share.timo.vn)
+2. Đăng nhập và vào trang "Hũ" của bạn
+3. Mở DevTools (F12) → Tab **Network**
+4. Reload trang hoặc click vào một giao dịch
+5. Tìm request đến `moneypots/public/txn`
+6. Xem **Request Payload** → Copy giá trị `hashVerifyCode`
+
+```json
+{
+  "hashVerifyCode": "95cd0b67e089a6a339c33eb372396ad...",
+  "offset": 0
+}
 ```
 
-To get `HASH_VERIFY_CODE`:
-1. Open Timo app or share.timo.vn
-2. Open DevTools (F12) -> Network tab
-3. Find the API request to `moneypots/public/txn`
-4. Copy the `hashVerifyCode` value from request body
+> **Lưu ý:** `HASH_VERIFY_CODE` có thể thay đổi theo thời gian. Nếu worker báo lỗi 401, bạn cần lấy lại mã mới.
 
-#### Production (wrangler.toml & secrets)
+### 3. Cấu hình Development (Local)
 
-For production, use `wrangler.toml` for config and `wrangler secrets` for sensitive data:
+Tạo file `.dev.vars` ở thư mục gốc:
 
 ```bash
-# Set secrets
-npx wrangler secrets put TELEGRAM_BOT_TOKEN
-npx wrangler secrets put TELEGRAM_CHAT_ID
+# Mã xác thực Timo (bắt buộc)
+HASH_VERIFY_CODE="95cd0b67e089a6a339c33eb372396ad..."
 
-# Update wrangler.toml with HASH_VERIFY_CODE
+# Telegram credentials (tùy chọn)
+TELEGRAM_BOT_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
+TELEGRAM_CHAT_ID="782967716"
 ```
 
-## Development
+> **Quan trọng:** File `.dev.vars` đã được thêm vào `.gitignore`, không bao giờ commit lên Git!
+
+### 4. Cấu hình Production (Cloudflare)
+
+#### 4.1. Tạo KV Namespace
+
+KV namespace dùng để lưu trạng thái giao dịch đã thấy:
 
 ```bash
-# Start local dev server
-npx wrangler dev
+# Tạo KV namespace cho production
+npx wrangler kv:namespace create "KV_STATE"
 
-# Test endpoints
-curl http://localhost:8787/              # Health check
-curl -X POST http://localhost:8787/check # Trigger check manually
-curl http://localhost:8787/state         # View seen transactions
-curl -X POST http://localhost:8787/reset # Reset state
+# Tạo KV namespace cho preview (dev)
+npx wrangler kv:namespace create "KV_STATE" --preview
 ```
 
-## Deployment
+Output sẽ như:
+
+```
+[[kv_namespaces]]
+binding = "KV_STATE"
+id = "91fd696e80ff41f2b98961129ba6be23"
+preview_id = "abc123def456..."
+```
+
+Cập nhật `id` và `preview_id` vào file `wrangler.toml`.
+
+#### 4.2. Cấu hình Secrets
+
+**Tất cả thông tin nhạy cảm phải dùng secrets, KHÔNG để trong `wrangler.toml`:**
 
 ```bash
-# Deploy to production
-npx wrangler deploy
-
-# Update triggers only (after config change)
-npx wrangler triggers deploy
+# Set secrets cho production
+npx wrangler secret put HASH_VERIFY_CODE
+npx wrangler secret put TELEGRAM_BOT_TOKEN
+npx wrangler secret put TELEGRAM_CHAT_ID
 ```
 
-## Configuration
+Mỗi lệnh sẽ hỏi bạn nhập giá trị. Copy-paste từ `.dev.vars`.
 
-### wrangler.toml
+#### 4.3. Kiểm tra wrangler.toml
+
+File `wrangler.toml` chỉ chứa config công khai:
 
 ```toml
 name = "timocheck"
@@ -93,44 +126,111 @@ main = "src/worker.ts"
 compatibility_date = "2026-01-29"
 
 [triggers]
-crons = ["*/1 * * * *"]  # Check every 1 minute
+crons = ["*/1 * * * *"]  # Kiểm tra mỗi phút
 
 [[kv_namespaces]]
 binding = "KV_STATE"
-id = "your-kv-namespace-id"
+id = "91fd696e80ff41f2b98961129ba6be23"        # Production KV ID
+preview_id = "abc123def456..."                   # Development/Preview KV ID
 
 [vars]
-HASH_VERIFY_CODE = ""  # Your Timo hash verify code
+# Secrets được cấu hình qua wrangler secret put
+# KHÔNG để thông tin nhạy cảm ở đây!
 ```
 
-### Cron Schedule
+> **Giải thích:**
+> - `id`: KV namespace cho production (deploy thật)
+> - `preview_id`: KV namespace cho dev/preview (local testing)
 
-| Expression | Description |
-|------------|-------------|
-| `*/1 * * * *` | Every minute |
-| `*/5 * * * *` | Every 5 minutes |
-| `0 * * * *` | Every hour |
+## Phát triển (Development)
+
+### Chạy local dev server
+
+```bash
+npx wrangler dev
+```
+
+Worker sẽ chạy tại `http://localhost:8787`
+
+### Test các endpoints
+
+```bash
+# Health check
+curl http://localhost:8787/
+
+# Trigger kiểm tra giao dịch thủ công
+curl -X POST http://localhost:8787/check
+
+# Xem danh sách giao dịch đã thấy
+curl http://localhost:8787/state
+
+# Reset trạng thái (xóa tất cả giao dịch đã lưu)
+curl -X POST http://localhost:8787/reset
+```
+
+## Deploy lên Production
+
+### Deploy lần đầu
+
+```bash
+npx wrangler deploy
+```
+
+Worker sẽ deploy và chạy với cron schedule đã cấu hình.
+
+### Update sau khi thay đổi code
+
+```bash
+npx wrangler deploy
+```
+
+### Update secrets
+
+```bash
+npx wrangler secret put HASH_VERIFY_CODE
+```
+
+### Update chỉ cron schedule
+
+```bash
+npx wrangler triggers deploy
+```
+
+## Cấu hình Cron Schedule
+
+Chỉnh sửa trong `wrangler.toml`:
+
+| Biểu thức | Ý nghĩa |
+|-----------|---------|
+| `*/1 * * * *` | Mỗi phút |
+| `*/5 * * * *` | Mỗi 5 phút |
+| `*/15 * * * *` | Mỗi 15 phút |
+| `0 * * * *` | Mỗi giờ |
 
 ## API Endpoints
 
-| Method | Path | Description |
-|--------|------|-------------|
+| Method | Path | Mô tả |
+|--------|------|-------|
 | GET | `/` | Health check |
-| POST | `/check` | Manual trigger check |
-| GET | `/state` | View current state |
-| POST | `/reset` | Reset seen transactions |
+| POST | `/check` | Trigger kiểm tra giao dịch thủ công |
+| GET | `/state` | Xem giao dịch đã thấy |
+| POST | `/reset` | Reset trạng thái (xóa tất cả) |
 
-## Transaction Monitoring
+## Cách hoạt động
 
-The worker monitors transactions from the last 3 days:
+### Giám sát giao dịch
 
-- **Hôm nay** - Today's transactions
-- **Hôm qua** - Yesterday's transactions
-- **Ngày hôm trước** - Day before yesterday
+Worker theo dõi giao dịch từ **3 ngày gần nhất**:
 
-Transactions are tracked using a deduplication system stored in KV. Each unique transaction (identified by description + amount) is only notified once.
+- **Hôm nay** - Giao dịch hôm nay
+- **Hôm qua** - Giao dịch hôm qua
+- **Ngày hôm trước** - Giao dịch ngày kia
 
-### CLI Output Example
+Mỗi giao dịch được xác định bằng: `mô tả + số tiền`
+
+Hệ thống khử trùng lặp đảm bảo mỗi giao dịch chỉ được thông báo **một lần**.
+
+### Ví dụ output CLI
 
 ```
 [Timo] Available groups:
@@ -141,27 +241,84 @@ Transactions are tracked using a deduplication system stored in KV. Each unique 
 [Telegram] Sent 0 notification(s)
 ```
 
-## Telegram Notification Format
+### Format thông báo Telegram
 
 ```
-📥 PotName - Giao dịch mới
+📥 Tên Hũ - Giao dịch mới
 
 💰 Số tiền: +16.000 VND
 📋 Tiêu đề: Từ NGUYEN NGOC DINH
 📝 Mô tả: Nguyen Ngoc Dinh chuyen tien QR
 ```
 
-## Project Structure
+## Troubleshooting
+
+### Lỗi: "Failed to fetch transactions" (401)
+
+**Nguyên nhân:** `HASH_VERIFY_CODE` đã hết hạn hoặc sai.
+
+**Giải pháp:**
+1. Lấy lại `HASH_VERIFY_CODE` mới (xem mục 2.2)
+2. Update secret:
+   ```bash
+   npx wrangler secret put HASH_VERIFY_CODE
+   ```
+
+### Không nhận được thông báo Telegram
+
+**Kiểm tra:**
+1. Bot token và Chat ID đã đúng chưa?
+2. Đã `/start` với bot chưa? (Bắt buộc trước khi bot có thể gửi tin)
+3. Xem logs:
+   ```bash
+   npx wrangler tail
+   ```
+
+### KV namespace not found
+
+**Nguyên nhân:** Chưa tạo KV namespace hoặc ID sai.
+
+**Giải pháp:**
+1. Tạo namespace (xem mục 4.1)
+2. Cập nhật đúng ID vào `wrangler.toml`
+
+### Giao dịch bị thông báo nhiều lần
+
+**Nguyên nhân:** KV state bị reset hoặc mất dữ liệu.
+
+**Giải pháp:** Dùng endpoint `/reset` để xóa và bắt đầu lại:
+```bash
+curl -X POST https://your-worker.workers.dev/reset
+```
+
+## Cấu trúc dự án
 
 ```
 timocheck/
 ├── src/
-│   └── worker.ts      # Main worker code
-├── wrangler.toml      # Cloudflare Workers config
-├── .dev.vars          # Dev environment variables
-├── tsconfig.json      # TypeScript config
-└── package.json
+│   ├── config.ts          # Config và types
+│   ├── fetch-today.ts     # CLI tool để test fetch
+│   ├── index.ts           # CLI entry point
+│   ├── monitor.ts         # Logic giám sát chính
+│   ├── notifier.ts        # Telegram notifications
+│   ├── timo.ts            # Timo API client
+│   ├── types.ts           # TypeScript types
+│   └── worker.ts          # Cloudflare Worker entry
+├── wrangler.toml          # Cloudflare Workers config
+├── .dev.vars              # Dev environment (KHÔNG commit!)
+├── .gitignore             # Git ignore rules
+├── tsconfig.json          # TypeScript config
+└── package.json           # Dependencies
 ```
+
+## Bảo mật
+
+- ✅ `.dev.vars` được git ignore
+- ✅ Production dùng Wrangler secrets
+- ✅ Không có credentials trong source code
+- ✅ KV namespace ID là public (an toàn)
+
+**Lưu ý:** KHÔNG bao giờ commit file `.dev.vars` hoặc file chứa secrets!
 
 ## License
 
