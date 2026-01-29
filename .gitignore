@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment variables (sensitive!)
+.dev.vars
+.dev.vars.local
+.env
+.env.*
+
+# Wrangler
+.wrangler/
+
+# State files
+.timo_state
+
+# IDE
+.idea/
+.vscode/
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

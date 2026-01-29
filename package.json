@@ -1,0 +1,26 @@
+{
+  "name": "timocheck",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev src/worker.ts",
+    "dev:cli": "tsx src/index.ts",
+    "today": "tsx src/fetch-today.ts",
+    "start": "node dist/index.js",
+    "build": "npm run build:cli && npm run build:worker",
+    "build:cli": "esbuild src/index.ts --bundle --outfile=dist/index.js --platform=node --format=esm",
+    "build:worker": "esbuild src/worker.ts --bundle --outfile=dist/worker.js --platform=neutral --format=esm",
+    "deploy": "wrangler deploy --minify src/worker.ts",
+    "deploy:prod": "wrangler deploy --minify src/worker.ts --env production"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250129.0",
+    "esbuild": "^0.20.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.3.0",
+    "wrangler": "^4.61.0"
+  }
+}
