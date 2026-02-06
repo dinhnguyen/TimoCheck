@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimoCheck - Theo dõi giao dịch Hũ Timo tự động</title>
+    <meta name="description"
+        content="Monitor Timo transactions và nhận thông báo Telegram. Open source, miễn phí, chạy trên Cloudflare Workers.">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://timocheck.dinhnn.com/">
+    <meta property="og:title" content="TimoCheck - Theo dõi giao dịch Hũ Timo tự động">
+    <meta property="og:description"
+        content="Monitor giao dịch Timo 'Hũ' real-time và nhận thông báo Telegram. Open source, miễn phí, chạy trên Cloudflare Workers.">
+    <meta property="og:image" content="https://timocheck.dinhnn.com/og_image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="TimoCheck - Theo dõi Hũ Timo tự động với Telegram notifications">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:site_name" content="TimoCheck">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://timocheck.dinhnn.com/">
+    <meta name="twitter:title" content="TimoCheck - Theo dõi giao dịch Timo tự động">
+    <meta name="twitter:description"
+        content="Monitor giao dịch Timo 'Hũ' real-time và nhận thông báo Telegram. Open source, miễn phí.">
+    <meta name="twitter:image" content="https://timocheck.dinhnn.com/og_image.png">
+    <meta name="twitter:image:alt" content="TimoCheck - Theo dõi Hũ Timo tự động">
+
+    <!-- Additional Meta Tags -->
+    <meta name="author" content="Dinh Nguyen">
+    <meta name="keywords"
+        content="Timo, Timo Hũ, Timo Bank, Telegram Bot, Cloudflare Workers, Transaction Monitor, Vietnam Banking">
+    <meta name="theme-color" content="#FFB627">
+    <link rel="canonical" href="https://timocheck.dinhnn.com/">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            /* Colors - Vietnamese-inspired warm palette */
+            --gold: #FFB627;
+            --gold-dark: #E69500;
+            --teal: #00BFA5;
+            --teal-dark: #00897B;
+            --terracotta: #E76F51;
+            --charcoal: #1A1A1A;
+            --gray: #6B6B6B;
+            --cream: #FFF8F0;
+            --white: #FFFFFF;
+
+            /* Typography */
+            --font-display: 'Be Vietnam Pro', sans-serif;
+            --font-body: 'Be Vietnam Pro', sans-serif;
+
+            /* Spacing */
+            --space-xs: 0.5rem;
+            --space-sm: 1rem;
+            --space-md: 2rem;
+            --space-lg: 4rem;
+            --space-xl: 6rem;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--cream);
+            color: var(--charcoal);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Grain texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: overlay;
+        }
+
+        /* Header */
+        header {
+            padding: var(--space-md) var(--space-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            color: var(--charcoal);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 900;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .github-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--charcoal);
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 700;
+            border-radius: 50px;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 3px solid var(--charcoal);
+        }
+
+        .github-btn:hover {
+            background: var(--white);
+            color: var(--charcoal);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: var(--space-xl) var(--space-md);
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-lg);
+            align-items: center;
+            min-height: 80vh;
+        }
+
+        .hero-content {
+            animation: slideInLeft 0.8s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: var(--gold);
+            color: var(--charcoal);
+            font-weight: 800;
+            font-size: 0.875rem;
+            letter-spacing: 0.5px;
+            border-radius: 50px;
+            margin-bottom: var(--space-md);
+            border: 3px solid var(--charcoal);
+            transform: rotate(-2deg);
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            line-height: 1.1;
+            margin-bottom: var(--space-md);
+            color: var(--charcoal);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        .highlight {
+            color: var(--teal);
+            position: relative;
+            display: inline-block;
+        }
+
+        .highlight::after {
+            content: '';
+            position: absolute;
+            bottom: 0.1em;
+            left: 0;
+            right: 0;
+            height: 0.15em;
+            background: var(--gold);
+            z-index: -1;
+            transform: skewY(-2deg);
+        }
+
+        .hero-description {
+            font-size: 1.25rem;
+            color: var(--gray);
+            margin-bottom: var(--space-md);
+            font-weight: 500;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: var(--space-sm);
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            padding: 1rem 2rem;
+            background: var(--teal);
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 800;
+            font-size: 1.125rem;
+            border-radius: 50px;
+            border: 3px solid var(--charcoal);
+            box-shadow: 6px 6px 0 var(--charcoal);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            transform: translate(3px, 3px);
+            box-shadow: 3px 3px 0 var(--charcoal);
+        }
+
+        .btn-primary:active {
+            transform: translate(6px, 6px);
+            box-shadow: 0 0 0 var(--charcoal);
+        }
+
+        .btn-secondary {
+            padding: 1rem 2rem;
+            background: var(--white);
+            color: var(--charcoal);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.125rem;
+            border-radius: 50px;
+            border: 3px solid var(--charcoal);
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: var(--charcoal);
+            color: var(--white);
+        }
+
+        /* Hero Visual */
+        .hero-visual {
+            position: relative;
+            animation: slideInRight 0.8s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .phone-mockup {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .phone-frame {
+            background: var(--charcoal);
+            border-radius: 40px;
+            padding: 1rem;
+            border: 4px solid var(--charcoal);
+            box-shadow: 12px 12px 0 var(--charcoal), 0 0 0 8px var(--gold);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phone-screen {
+            background: var(--cream);
+            border-radius: 30px;
+            padding: 1.5rem 1rem;
+            min-height: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phone-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px dashed var(--gray);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .phone-header h4 {
+            font-weight: 800;
+            color: var(--charcoal);
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: var(--terracotta);
+            color: var(--white);
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            border: 2px solid var(--charcoal);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--white);
+            border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .notification-card {
+            background: var(--white);
+            border: 3px solid var(--charcoal);
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 4px 4px 0 var(--charcoal);
+            animation: slideInNotification 0.5s ease-out backwards;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .notification-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            background: var(--teal);
+        }
+
+        .notification-card:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+
+        .notification-card:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+
+        .notification-card:nth-child(4) {
+            animation-delay: 0.9s;
+        }
+
+        @keyframes slideInNotification {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .notification-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: inline-block;
+            animation: pop 0.5s ease-out;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(0);
+            }
+
+            50% {
+                transform: scale(1.2);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .notification-amount {
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: var(--teal);
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .notification-from {
+            font-size: 0.875rem;
+            color: var(--gray);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .notification-time {
+            font-size: 0.75rem;
+            color: var(--gray);
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .floating-money {
+            position: absolute;
+            font-size: 2rem;
+            animation: floatMoney 4s ease-in-out infinite;
+            opacity: 0.3;
+        }
+
+        .floating-money:nth-child(1) {
+            top: 10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .floating-money:nth-child(2) {
+            top: 40%;
+            right: -5%;
+            animation-delay: 1.5s;
+        }
+
+        .floating-money:nth-child(3) {
+            bottom: 20%;
+            left: -5%;
+            animation-delay: 3s;
+        }
+
+        @keyframes floatMoney {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-30px) rotate(20deg);
+            }
+        }
+
+        .pulse-ring {
+            position: absolute;
+            top: -20px;
+            right: -20px;
+            width: 100px;
+            height: 100px;
+            border: 4px solid var(--teal);
+            border-radius: 50%;
+            animation: pulse 2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.5);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* Features Section */
+        .features {
+            padding: var(--space-xl) var(--space-md);
+            background: var(--white);
+            position: relative;
+        }
+
+        .features::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: repeating-linear-gradient(90deg,
+                    var(--charcoal) 0px,
+                    var(--charcoal) 20px,
+                    transparent 20px,
+                    transparent 40px);
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            text-align: center;
+            margin-bottom: var(--space-lg);
+            color: var(--charcoal);
+            font-weight: 900;
+            letter-spacing: -0.01em;
+        }
+
+        .features-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-md);
+        }
+
+        .feature-card {
+            background: var(--cream);
+            padding: var(--space-md);
+            border: 3px solid var(--charcoal);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, var(--teal), var(--gold), var(--terracotta));
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 8px 8px 0 var(--charcoal);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: var(--space-sm);
+            display: inline-block;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .feature-card:nth-child(1) .feature-icon {
+            animation-delay: 0s;
+        }
+
+        .feature-card:nth-child(2) .feature-icon {
+            animation-delay: 0.3s;
+        }
+
+        .feature-card:nth-child(3) .feature-icon {
+            animation-delay: 0.6s;
+        }
+
+        .feature-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            margin-bottom: var(--space-sm);
+            color: var(--charcoal);
+            font-weight: 800;
+        }
+
+        .feature-description {
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        /* How it works */
+        .how-it-works {
+            padding: var(--space-xl) var(--space-md);
+            background: var(--teal);
+            color: var(--white);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .how-it-works::before {
+            content: '💰';
+            position: absolute;
+            font-size: 20rem;
+            opacity: 0.05;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-20deg);
+        }
+
+        .steps {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 80px 1fr;
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+            position: relative;
+        }
+
+        .step-number {
+            width: 80px;
+            height: 80px;
+            background: var(--gold);
+            color: var(--charcoal);
+            border: 4px solid var(--charcoal);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 900;
+            box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .step-content h3 {
+            font-family: var(--font-display);
+            font-size: 1.75rem;
+            margin-bottom: var(--space-sm);
+            font-weight: 800;
+        }
+
+        .step-content p {
+            font-size: 1.125rem;
+            opacity: 0.95;
+            font-weight: 500;
+        }
+
+        /* Tech Stack */
+        .tech-stack {
+            padding: var(--space-xl) var(--space-md);
+            background: var(--charcoal);
+            color: var(--white);
+        }
+
+        .tech-grid {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+            margin-top: var(--space-lg);
+        }
+
+        .tech-badge {
+            padding: 1rem 2rem;
+            background: var(--white);
+            color: var(--charcoal);
+            font-weight: 800;
+            border-radius: 50px;
+            border: 3px solid var(--white);
+            transition: all 0.3s ease;
+            font-size: 1.125rem;
+        }
+
+        .tech-badge:hover {
+            background: transparent;
+            color: var(--white);
+            transform: scale(1.1);
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: var(--space-xl) var(--space-md);
+            background: var(--gold);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-section::before {
+            content: '🐷';
+            position: absolute;
+            font-size: 15rem;
+            opacity: 0.1;
+            top: 50%;
+            left: 20%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+        }
+
+        .cta-section::after {
+            content: '💸';
+            position: absolute;
+            font-size: 15rem;
+            opacity: 0.1;
+            top: 50%;
+            right: 10%;
+            transform: translate(50%, -50%) rotate(15deg);
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .cta-section h2 {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 5vw, 4rem);
+            margin-bottom: var(--space-md);
+            color: var(--charcoal);
+            font-weight: 900;
+            letter-spacing: -0.01em;
+        }
+
+        .cta-section p {
+            font-size: 1.25rem;
+            color: var(--charcoal);
+            margin-bottom: var(--space-md);
+            font-weight: 600;
+        }
+
+        /* Footer */
+        footer {
+            padding: var(--space-md);
+            background: var(--charcoal);
+            color: var(--white);
+            text-align: center;
+            font-weight: 500;
+        }
+
+        footer a {
+            color: var(--gold);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            /* Header adjustments */
+            header {
+                padding: var(--space-sm) var(--space-sm);
+            }
+
+            .logo {
+                font-size: 1.25rem;
+            }
+
+            .logo-icon {
+                font-size: 1.5rem;
+            }
+
+            .github-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+                gap: 0.25rem;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                padding: var(--space-md);
+                gap: var(--space-md);
+            }
+
+            /* Hide hero visual completely on mobile */
+            .hero-visual {
+                display: none;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .step {
+                grid-template-columns: 60px 1fr;
+            }
+
+            .step-number {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5rem;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            .btn-primary,
+            .btn-secondary {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* Scroll animations */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">
+            <span class="logo-icon">📱</span>
+            <span>TimoCheck</span>
+        </div>
+        <a href="https://github.com/dinhnguyen/TimoCheck" class="github-btn">
+            <span>⭐</span> Star trên GitHub
+        </a>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <span class="hero-badge">🇻🇳 MADE IN VIETNAM</span>
+            <h1>
+                Theo dõi <span class="highlight">Hũ Timo</span> tự động
+            </h1>
+            <p class="hero-description">
+                Monitor giao dịch Timo "Hũ" real-time và nhận thông báo Telegram. <br>
+                Open source, miễn phí, chạy trên Cloudflare Workers.
+            </p>
+            <div class="cta-buttons">
+                <a href="#how-it-works" class="btn-primary">
+                    🚀 Bắt đầu ngay
+                </a>
+                <a href="https://github.com/dinhnguyen/TimoCheck" class="btn-secondary">
+                    📖 Xem docs
+                </a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="floating-money">💰</div>
+            <div class="floating-money">💸</div>
+            <div class="floating-money">🪙</div>
+            <div class="pulse-ring"></div>
+
+            <div class="phone-mockup">
+                <div class="phone-frame">
+                    <div class="phone-screen">
+                        <div class="phone-header">
+                            <h4>
+                                📱 Động sò điệp
+                            </h4>
+                            <div class="live-badge">
+                                <span class="live-dot"></span>
+                                LIVE
+                            </div>
+                        </div>
+
+                        <div class="notification-card">
+                            <div class="notification-icon">💰</div>
+                            <div class="notification-amount">+250.000 VND</div>
+                            <div class="notification-from">Từ: Định Nguyễn</div>
+                            <div class="notification-time">Vừa xong • Hôm nay</div>
+                        </div>
+
+                        <div class="notification-card">
+                            <div class="notification-icon">💸</div>
+                            <div class="notification-amount">+500.000 VND</div>
+                            <div class="notification-from">Từ: Tuấn Hưng</div>
+                            <div class="notification-time">2 phút trước</div>
+                        </div>
+
+                        <div class="notification-card">
+                            <div class="notification-icon">🪙</div>
+                            <div class="notification-amount">+100.000 VND</div>
+                            <div class="notification-from">Từ: Lê Hà</div>
+                            <div class="notification-time">5 phút trước</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="features">
+        <h2 class="section-title">Tính năng nổi bật</h2>
+        <div class="features-grid">
+            <div class="feature-card fade-in">
+                <div class="feature-icon">⚡</div>
+                <h3 class="feature-title">Tự động 24/7</h3>
+                <p class="feature-description">
+                    Cron jobs trên Cloudflare Workers giám sát liên tục. <br>
+                    Không cần server, không tốn tiền hosting.
+                </p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon">📱</div>
+                <h3 class="feature-title">Thông báo Telegram</h3>
+                <p class="feature-description">
+                    Nhận tin nhắn ngay lập tức khi có giao dịch mới.<br>
+                    Gửi đến chat cá nhân hoặc nhóm.
+                </p>
+            </div>
+            <div class="feature-card fade-in">
+                <div class="feature-icon">🔒</div>
+                <h3 class="feature-title">Bảo mật & Riêng tư</h3>
+                <p class="feature-description">
+                    Dữ liệu chỉ lưu trên Cloudflare KV của bạn.<br>
+                    Open source, tự host, kiểm soát hoàn toàn.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="how-it-works" id="how-it-works">
+        <h2 class="section-title">Cách sử dụng</h2>
+        <div class="steps">
+            <div class="step fade-in">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Clone & Cài đặt</h3>
+                    <p>
+                        Clone repository, chạy <code>npm install</code>,
+                        tạo file <code>.dev.vars</code> với thông tin xác thực.
+                    </p>
+                </div>
+            </div>
+            <div class="step fade-in">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Lấy credentials</h3>
+                    <p>
+                        Tạo Telegram bot qua @BotFather, lấy HASH_VERIFY_CODE
+                        từ Timo bằng DevTools (chi tiết trong README).
+                    </p>
+                </div>
+            </div>
+            <div class="step fade-in">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Deploy lên Cloudflare</h3>
+                    <p>
+                        Tạo KV namespace, cấu hình secrets, chạy <code>npx wrangler deploy</code>.
+                        Xong! Worker sẽ tự động chạy.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="tech-stack">
+        <h2 class="section-title">Tech Stack</h2>
+        <div class="tech-grid">
+            <div class="tech-badge">TypeScript</div>
+            <div class="tech-badge">Cloudflare Workers</div>
+            <div class="tech-badge">Cloudflare KV</div>
+            <div class="tech-badge">Telegram Bot API</div>
+            <div class="tech-badge">Timo API</div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+        <div class="cta-content">
+            <h2>Bắt đầu monitor Hũ Timo ngay!</h2>
+            <p>Miễn phí, open source, setup trong 5 phút</p>
+            <a href="https://github.com/dinhnguyen/TimoCheck" class="btn-primary"
+                style="font-size: 1.25rem; padding: 1.25rem 2.5rem;">
+                🚀 Xem trên GitHub
+            </a>
+        </div>
+    </section>
+
+    <footer>
+        <p>
+            Được tạo bởi <a href="https://github.com/dinhnguyen">@dinhnguyen</a>
+            với ❤️ và <a href="https://claude.ai">Claude Code</a>
+        </p>
+        <p style="margin-top: 0.5rem; opacity: 0.7;">
+            MIT License • Open Source • Made in Vietnam 🇻🇳
+        </p>
+    </footer>
+
+    <script>
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Intersection Observer for fade-in animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry, index) => {
+                if (entry.isIntersecting) {
+                    setTimeout(() => {
+                        entry.target.classList.add('visible');
+                    }, index * 100);
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-in').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Add random floating coins on scroll
+        let lastScroll = 0;
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            if (currentScroll > lastScroll && Math.random() > 0.95) {
+                createFloatingEmoji();
+            }
+            lastScroll = currentScroll;
+        });
+
+        function createFloatingEmoji() {
+            const emojis = ['💰', '💸', '🪙', '💵', '💴', '🐷'];
+            const emoji = document.createElement('div');
+            emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            emoji.style.position = 'fixed';
+            emoji.style.left = Math.random() * window.innerWidth + 'px';
+            emoji.style.top = '100vh';
+            emoji.style.fontSize = '2rem';
+            emoji.style.zIndex = '1000';
+            emoji.style.pointerEvents = 'none';
+            emoji.style.transition = 'all 3s ease-out';
+            document.body.appendChild(emoji);
+
+            setTimeout(() => {
+                emoji.style.top = '-100px';
+                emoji.style.opacity = '0';
+                emoji.style.transform = 'rotate(360deg)';
+            }, 100);
+
+            setTimeout(() => {
+                emoji.remove();
+            }, 3100);
+        }
+    </script>
+</body>
+
+</html>
