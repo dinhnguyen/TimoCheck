@@ -25,5 +25,6 @@ Thumbs.db
 # Logs
 *.log
 
-# Planning
-/docs
+# Planning (but keep testing results)
+/docs/plans
+!docs/testing-results.md
