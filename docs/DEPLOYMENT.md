@@ -1,71 +1,71 @@
-# Admin Dashboard Deployment Checklist
+# Checklist Triển khai Admin Dashboard
 
-## Pre-Deployment Code Review ✅
+## Kiểm tra Code Trước Khi Deploy ✅
 
-### Security
-- ✅ All secrets properly masked in API responses (using maskSecret function)
-- ✅ Session tokens use HMAC-SHA256 signing
-- ✅ HttpOnly, Secure cookies with SameSite protection
-- ✅ Rate limiting (5 attempts per 15 minutes) for login
-- ✅ Session expiration (24 hours)
-- ✅ Constant-time password comparison
+### Bảo mật
+- ✅ Tất cả secrets được che dấu đúng cách trong API responses (sử dụng hàm maskSecret)
+- ✅ Session tokens sử dụng HMAC-SHA256 signing
+- ✅ HttpOnly, Secure cookies với SameSite protection
+- ✅ Rate limiting (5 lần thử / 15 phút) cho đăng nhập
+- ✅ Session hết hạn sau 24 giờ
+- ✅ So sánh mật khẩu theo constant-time
 
-### Code Quality
-- ✅ No TypeScript errors (build passes cleanly)
-- ✅ console.error properly handled in try-catch blocks
-- ✅ Error handling for all API calls
-- ✅ Proper imports using `type` keyword for types
+### Chất lượng Code
+- ✅ Không có lỗi TypeScript (build thành công)
+- ✅ console.error được xử lý đúng trong try-catch blocks
+- ✅ Error handling cho tất cả API calls
+- ✅ Import đúng cách sử dụng từ khóa `type` cho types
 
-### Architecture
-- ✅ Cloudflare Workers compatible (no Node.js Buffer usage)
-- ✅ Uses Web Crypto API for HMAC signing
-- ✅ KV storage with proper key prefixes (txn:, log:)
-- ✅ Transactions stored with structured data
-- ✅ Activity logs with 7-day TTL
+### Kiến trúc
+- ✅ Tương thích Cloudflare Workers (không dùng Node.js Buffer)
+- ✅ Sử dụng Web Crypto API cho HMAC signing
+- ✅ KV storage với key prefixes hợp lý (txn:, log:)
+- ✅ Transactions được lưu với dữ liệu có cấu trúc
+- ✅ Activity logs có TTL 7 ngày
 
 ### UI/UX
-- ✅ Mobile responsive design (Tailwind CSS)
-- ✅ Chart.js for activity visualization
-- ✅ Auto-refresh every 30 seconds
-- ✅ Real-time system health monitoring
-- ✅ Configuration tabs for easy management
+- ✅ Thiết kế responsive cho mobile (Tailwind CSS)
+- ✅ Chart.js để hiển thị biểu đồ hoạt động
+- ✅ Tự động refresh mỗi 30 giây
+- ✅ Giám sát tình trạng hệ thống real-time
+- ✅ Configuration tabs để quản lý dễ dàng
 
-## Deployment Steps
+## Các Bước Triển khai
 
-### 1. Set Required Secrets
+### 1. Thiết lập Secrets Bắt buộc
 
 ```bash
-# Admin authentication (required)
+# Xác thực admin (bắt buộc)
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put SESSION_SECRET
 
-# Cloudflare API (required for in-dashboard config updates)
+# Cloudflare API (bắt buộc để cập nhật config từ dashboard)
 npx wrangler secret put CLOUDFLARE_API_TOKEN
 npx wrangler secret put CLOUDFLARE_ACCOUNT_ID
 npx wrangler secret put CLOUDFLARE_WORKER_NAME
 ```
 
-#### Generate Strong Session Secret
+#### Tạo Session Secret Mạnh
 
 ```bash
-# Generate a random 32-character secret
+# Tạo secret ngẫu nhiên 32 ký tự
 openssl rand -base64 32
-# or
+# hoặc
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-### 2. Create Cloudflare API Token
+### 2. Tạo Cloudflare API Token
 
-1. Visit: https://dash.cloudflare.com/profile/api-tokens
+1. Truy cập: https://dash.cloudflare.com/profile/api-tokens
 2. Click "Create Token"
-3. Use "Edit Cloudflare Workers" template or create custom with:
+3. Sử dụng template "Edit Cloudflare Workers" hoặc tạo custom với:
    - **Permissions:** Account > Workers Scripts > Edit
    - **Account Resources:** Include your account
-4. Copy the token and save it (you won't see it again!)
+4. Copy token và lưu lại (bạn sẽ không thấy lại nữa!)
 
-**Get your Account ID:**
-- Found in Cloudflare Dashboard → Workers & Pages → Overview
-- Or in the URL when viewing your worker
+**Lấy Account ID:**
+- Tìm trong Cloudflare Dashboard → Workers & Pages → Overview
+- Hoặc trong URL khi xem worker của bạn
 
 ### 3. Deploy
 
@@ -73,148 +73,148 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 # Deploy worker
 npx wrangler deploy
 
-# Verify deployment
+# Kiểm tra deployment
 curl https://your-worker.workers.dev/
 ```
 
-### 4. Test Production Dashboard
+### 4. Test Dashboard Production
 
-1. Visit: `https://your-worker.workers.dev/admin`
-2. Login with ADMIN_PASSWORD
-3. Verify all features work:
-   - [ ] Metrics display correctly
-   - [ ] Chart renders
-   - [ ] System health shows status
-   - [ ] Configuration can be viewed
-   - [ ] Quick actions work
-   - [ ] Logout works
+1. Truy cập: `https://your-worker.workers.dev/admin`
+2. Đăng nhập với ADMIN_PASSWORD
+3. Kiểm tra tất cả tính năng hoạt động:
+   - [ ] Metrics hiển thị đúng
+   - [ ] Chart render thành công
+   - [ ] System health hiển thị trạng thái
+   - [ ] Configuration có thể xem được
+   - [ ] Quick actions hoạt động
+   - [ ] Logout hoạt động
 
-### 5. Monitor Logs
+### 5. Giám sát Logs
 
 ```bash
-# Watch live logs
+# Xem logs trực tiếp
 npx wrangler tail
 
-# Look for any errors or warnings
+# Tìm các lỗi hoặc cảnh báo
 ```
 
-## Post-Deployment Verification
+## Kiểm tra Sau Deploy
 
-### Functionality Tests
-- [ ] Login/logout flow works
-- [ ] Dashboard displays metrics
-- [ ] Manual check trigger works
-- [ ] Telegram test sends message
-- [ ] Configuration updates work (if CF API configured)
-- [ ] Session management works correctly
-- [ ] Rate limiting prevents brute force
+### Kiểm tra Chức năng
+- [ ] Luồng login/logout hoạt động
+- [ ] Dashboard hiển thị metrics
+- [ ] Manual check trigger hoạt động
+- [ ] Telegram test gửi tin nhắn
+- [ ] Configuration updates hoạt động (nếu đã cấu hình CF API)
+- [ ] Session management hoạt động đúng
+- [ ] Rate limiting ngăn chặn brute force
 
-### Security Tests
-- [ ] Cannot access /admin without login
-- [ ] Session expires after 24 hours
-- [ ] Secrets are masked in API responses
-- [ ] Rate limiting works (try 6 wrong passwords)
+### Kiểm tra Bảo mật
+- [ ] Không thể truy cập /admin mà không đăng nhập
+- [ ] Session hết hạn sau 24 giờ
+- [ ] Secrets được che dấu trong API responses
+- [ ] Rate limiting hoạt động (thử 6 lần mật khẩu sai)
 
-### Performance Tests
-- [ ] Dashboard loads in < 2 seconds
+### Kiểm tra Hiệu năng
+- [ ] Dashboard load trong < 2 giây
 - [ ] API responses < 500ms
-- [ ] No errors in browser console
-- [ ] Auto-refresh works smoothly
+- [ ] Không có lỗi trong browser console
+- [ ] Auto-refresh hoạt động mượt mà
 
-## Environment Configuration
+## Cấu hình Môi trường
 
 ### Local Development (.dev.vars)
 ```bash
-# Required for dashboard
+# Bắt buộc cho dashboard
 ADMIN_PASSWORD="dev-password"
 SESSION_SECRET="dev-secret-at-least-32-chars"
 
-# Optional - for testing config updates
+# Tùy chọn - để test config updates
 CLOUDFLARE_API_TOKEN="your-token"
 CLOUDFLARE_ACCOUNT_ID="your-account-id"
 CLOUDFLARE_WORKER_NAME="timocheck"
 
-# Existing secrets
+# Secrets hiện có
 HASH_VERIFY_CODE="your-hash"
 TELEGRAM_BOT_TOKEN="your-bot-token"
 TELEGRAM_CHAT_ID="your-chat-id"
 ```
 
 ### Production (Wrangler Secrets)
-All secrets must be set via `npx wrangler secret put <NAME>`
+Tất cả secrets phải được thiết lập qua `npx wrangler secret put <NAME>`
 
-**Never** put secrets in:
+**Không bao giờ** đặt secrets trong:
 - wrangler.toml
 - source code
-- environment variables in CI/CD (use Wrangler secrets)
+- environment variables trong CI/CD (dùng Wrangler secrets)
 
-## Troubleshooting
+## Xử lý Sự cố
 
-### "Unauthorized" error on /admin
-- Verify ADMIN_PASSWORD secret is set
-- Verify SESSION_SECRET secret is set
-- Check browser cookies are enabled
+### Lỗi "Unauthorized" trên /admin
+- Kiểm tra ADMIN_PASSWORD secret đã được set
+- Kiểm tra SESSION_SECRET secret đã được set
+- Kiểm tra browser cookies đã bật
 
-### Configuration updates fail
-- Verify CLOUDFLARE_API_TOKEN is set and valid
-- Verify CLOUDFLARE_ACCOUNT_ID matches your account
-- Verify CLOUDFLARE_WORKER_NAME matches worker name
-- Check token permissions (needs Workers Scripts > Edit)
+### Configuration updates thất bại
+- Kiểm tra CLOUDFLARE_API_TOKEN đã set và hợp lệ
+- Kiểm tra CLOUDFLARE_ACCOUNT_ID khớp với account của bạn
+- Kiểm tra CLOUDFLARE_WORKER_NAME khớp với tên worker
+- Kiểm tra quyền của token (cần Workers Scripts > Edit)
 
-### Session expires too quickly
-- SESSION_SECRET must be consistent
-- Don't change SESSION_SECRET or all sessions will invalidate
+### Session hết hạn quá nhanh
+- SESSION_SECRET phải nhất quán
+- Đừng thay đổi SESSION_SECRET hoặc tất cả sessions sẽ bị vô hiệu
 
-### Rate limiting too aggressive
-- Rate limit is 5 attempts per 15 minutes per IP
-- Wait 15 minutes or restart worker to reset
+### Rate limiting quá nghiêm ngặt
+- Rate limit là 5 lần thử / 15 phút mỗi IP
+- Đợi 15 phút hoặc restart worker để reset
 
-## Security Best Practices
+## Best Practices Bảo mật
 
-1. **Strong Passwords**
-   - Use a password manager
-   - Minimum 16 characters
-   - Mix of letters, numbers, symbols
+1. **Mật khẩu Mạnh**
+   - Sử dụng password manager
+   - Tối thiểu 16 ký tự
+   - Kết hợp chữ cái, số, ký tự đặc biệt
 
 2. **Session Secret**
-   - Generate with `openssl rand -base64 32`
-   - Never share or commit
-   - Rotate periodically
+   - Tạo bằng `openssl rand -base64 32`
+   - Không bao giờ chia sẻ hoặc commit
+   - Xoay vòng định kỳ
 
 3. **Cloudflare API Token**
-   - Use minimal required permissions
-   - Rotate if compromised
-   - Monitor API usage
+   - Sử dụng quyền tối thiểu cần thiết
+   - Xoay vòng nếu bị lộ
+   - Giám sát việc sử dụng API
 
-4. **Access Control**
-   - Only share admin password with trusted team members
-   - Use Cloudflare Access for additional security layer
-   - Monitor failed login attempts
+4. **Kiểm soát Truy cập**
+   - Chỉ chia sẻ admin password với thành viên đáng tin cậy
+   - Sử dụng Cloudflare Access để tăng cường bảo mật
+   - Giám sát các lần đăng nhập thất bại
 
-## Success Criteria ✅
+## Tiêu chí Thành công ✅
 
-After deployment, verify:
-- ✅ User can log in with password and access dashboard
-- ✅ Dashboard displays real-time transaction statistics
-- ✅ User can view (and optionally update) Worker secrets
-- ✅ Manual actions work (check, test Telegram, reset)
-- ✅ System health monitoring shows accurate status
-- ✅ Recent transactions list displays correctly
-- ✅ Mobile-responsive design works on all devices
-- ✅ Session management handles expiration and logout
+Sau khi deploy, kiểm tra:
+- ✅ User có thể đăng nhập bằng password và truy cập dashboard
+- ✅ Dashboard hiển thị thống kê giao dịch real-time
+- ✅ User có thể xem (và tùy chọn cập nhật) Worker secrets
+- ✅ Manual actions hoạt động (check, test Telegram, reset)
+- ✅ System health monitoring hiển thị trạng thái chính xác
+- ✅ Recent transactions list hiển thị đúng
+- ✅ Mobile-responsive design hoạt động trên tất cả thiết bị
+- ✅ Session management xử lý expiration và logout
 
-## Next Steps
+## Bước Tiếp theo
 
-After successful deployment:
-1. Bookmark the admin dashboard URL
-2. Save credentials in password manager
-3. Set up monitoring/alerting
-4. Document any custom configurations
-5. Train team members on dashboard usage
+Sau khi deploy thành công:
+1. Bookmark URL admin dashboard
+2. Lưu credentials vào password manager
+3. Thiết lập monitoring/alerting
+4. Ghi chép các cấu hình tùy chỉnh
+5. Đào tạo thành viên nhóm cách sử dụng dashboard
 
-## Support
+## Hỗ trợ
 
-For issues or questions:
-- Check logs: `npx wrangler tail`
-- Review testing results: `docs/testing-results.md`
-- Check GitHub issues
+Khi gặp vấn đề hoặc có câu hỏi:
+- Kiểm tra logs: `npx wrangler tail`
+- Xem kết quả testing: `docs/testing-results.md`
+- Kiểm tra GitHub issues
