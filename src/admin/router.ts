@@ -236,7 +236,9 @@ function serveDashboard(): Response {
       <!-- Last 24h Chart -->
       <div class="bg-white rounded-lg shadow p-6 col-span-2">
         <h3 class="text-sm font-medium text-gray-600 mb-4">Last 24h Activity</h3>
-        <canvas id="activityChart" height="80"></canvas>
+        <div style="height: 100px;">
+          <canvas id="activityChart"></canvas>
+        </div>
       </div>
     </div>
 
