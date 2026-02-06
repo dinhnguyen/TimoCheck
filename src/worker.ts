@@ -3,6 +3,11 @@ interface Env {
   HASH_VERIFY_CODE: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
+  ADMIN_PASSWORD?: string;
+  SESSION_SECRET?: string;
+  CLOUDFLARE_API_TOKEN?: string;
+  CLOUDFLARE_ACCOUNT_ID?: string;
+  CLOUDFLARE_WORKER_NAME?: string;
 }
 
 interface TransactionData {
