@@ -167,6 +167,15 @@ export async function handleCheck(env: Env): Promise<{ new_transactions: number;
       newTxns.push(txn);
       updatedSeenTxns.add(txnId);
       console.log(`[Check] NEW: ${txn.txnDesc.substring(0, 40)}... (${txn.txnAmount})`);
+
+      // Store transaction details in KV
+      await storeTransaction(env, txnId, {
+        amount: txn.txnAmount,
+        description: txn.txnDesc,
+        title: txn.txnTitle,
+        timestamp: new Date().toISOString(),
+        notified: false,
+      });
     }
   }
 
@@ -177,9 +186,29 @@ export async function handleCheck(env: Env): Promise<{ new_transactions: number;
   console.log(`[Check] Total: ${todayTxns.length}, New: ${newTxns.length}`);
 
   // Send Telegram notification
+  let notifiedCount = 0;
   if (newTxns.length > 0) {
     await sendTelegramNotifications(env, potName, newTxns);
+    notifiedCount = newTxns.length;
+
+    // Mark transactions as notified
+    for (const txn of newTxns) {
+      const txnId = getTxnId(txn);
+      await storeTransaction(env, txnId, {
+        amount: txn.txnAmount,
+        description: txn.txnDesc,
+        title: txn.txnTitle,
+        timestamp: new Date().toISOString(),
+        notified: true,
+      });
+    }
   }
+
+  // Store activity log
+  await storeActivityLog(env, {
+    transactionsFound: todayTxns.length,
+    newCount: newTxns.length,
+  });
 
   return {
     new_transactions: newTxns.length,
