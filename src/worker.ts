@@ -1,3 +1,6 @@
+import { handleAdminRoutes } from './admin/router';
+import { storeTransaction, storeActivityLog } from './admin/storage';
+
 interface Env {
   KV_STATE: KVNamespace;
   HASH_VERIFY_CODE: string;
@@ -97,6 +100,11 @@ export default {
       });
     }
 
+    // Admin routes
+    if (url.pathname.startsWith('/admin')) {
+      return handleAdminRoutes(request, env, handleCheck);
+    }
+
     return new Response("Not Found", { status: 404 });
   },
 
@@ -116,7 +124,7 @@ export default {
 // Handle Check Logic
 // ============================================
 
-async function handleCheck(env: Env): Promise<{ new_transactions: number; transactions: TransactionData[] }> {
+export async function handleCheck(env: Env): Promise<{ new_transactions: number; transactions: TransactionData[] }> {
   // Fetch transactions from Timo API
   const { potName, histories: txnHistories } = await fetchTransactions(env);
 
