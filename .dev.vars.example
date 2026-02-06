@@ -1,0 +1,15 @@
+# Timo API credentials (required)
+HASH_VERIFY_CODE="your-hash-verify-code-here"
+
+# Telegram credentials (optional)
+TELEGRAM_BOT_TOKEN="your-bot-token-here"
+TELEGRAM_CHAT_ID="your-chat-id-here"
+
+# Admin dashboard (required for admin UI)
+ADMIN_PASSWORD="your-secure-password"
+SESSION_SECRET="random-32-char-secret-key-here"
+
+# Cloudflare API (required for in-dashboard config updates)
+CLOUDFLARE_API_TOKEN="your-cloudflare-api-token"
+CLOUDFLARE_ACCOUNT_ID="your-account-id"
+CLOUDFLARE_WORKER_NAME="timocheck"

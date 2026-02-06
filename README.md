@@ -216,6 +216,66 @@ Chỉnh sửa trong `wrangler.toml`:
 | GET | `/state` | Xem giao dịch đã thấy |
 | POST | `/reset` | Reset trạng thái (xóa tất cả) |
 
+## Admin Dashboard
+
+TimoCheck bao gồm giao diện web admin để quản lý cấu hình và giám sát hệ thống một cách dễ dàng.
+
+### Truy cập Dashboard
+
+**Development (Local):**
+```bash
+npx wrangler dev
+```
+Sau đó mở: `http://localhost:8787/admin`
+
+**Production:**
+Truy cập: `https://your-worker.workers.dev/admin`
+
+### Cài đặt Admin Dashboard
+
+**1. Cấu hình mật khẩu admin:**
+```bash
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put SESSION_SECRET
+```
+
+**2. Cấu hình Cloudflare API (để cập nhật config trong dashboard):**
+
+Tạo API token tại: https://dash.cloudflare.com/profile/api-tokens
+
+Quyền cần thiết:
+- Account > Workers Scripts > Edit
+
+```bash
+npx wrangler secret put CLOUDFLARE_API_TOKEN
+npx wrangler secret put CLOUDFLARE_ACCOUNT_ID
+npx wrangler secret put CLOUDFLARE_WORKER_NAME
+```
+
+**3. Thêm vào `.dev.vars` để test local:**
+```bash
+ADMIN_PASSWORD="your-password"
+SESSION_SECRET="random-secret-key-32-chars"
+CLOUDFLARE_API_TOKEN="your-token"
+CLOUDFLARE_ACCOUNT_ID="your-account-id"
+CLOUDFLARE_WORKER_NAME="timocheck"
+```
+
+### Tính năng Dashboard
+
+- **Giám sát real-time:** Xem thống kê giao dịch và tình trạng hệ thống
+- **Quản lý cấu hình:** Cập nhật secrets trực tiếp từ UI
+- **Quick actions:** Trigger kiểm tra thủ công, test Telegram, reset state
+- **Lịch sử giao dịch:** Xem các giao dịch gần đây với timestamps
+- **Biểu đồ hoạt động:** Biểu đồ khối lượng giao dịch 24 giờ
+
+### Bảo mật Dashboard
+
+- Xác thực dựa trên session với HMAC-SHA256
+- HttpOnly, Secure cookies với SameSite protection
+- Rate limiting: 5 lần thử đăng nhập / 15 phút
+- Session hết hạn sau 24 giờ
+
 ## Cách hoạt động
 
 ### Giám sát giao dịch
